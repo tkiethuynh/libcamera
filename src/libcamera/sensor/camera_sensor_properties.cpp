@@ -611,6 +611,42 @@ const CameraSensorProperties *CameraSensorProperties::get(const std::string &sen
 			},
 			.sensorDelays = { },
 		} },
+		{ "s5k5e8", {
+			.unitCellSize = { 1120, 1120 },
+			.testPatternModes = {
+				{ controls::draft::TestPatternModeOff, 0 },
+				{ controls::draft::TestPatternModeSolidColor, 1 },
+				{ controls::draft::TestPatternModeColorBars, 2 },
+				{ controls::draft::TestPatternModeColorBarsFadeToGray, 3 },
+				{ controls::draft::TestPatternModePn9, 4 },
+			},
+			/*
+			 * Frame delays, counted from the S_CTRL that applies
+			 * them. The S_CTRL is issued during frame N+1, after
+			 * DQBUF(N). Measured on the Redmi Note 4X (3 trials
+			 * each): the first frame showing the change is N+3
+			 * for exposure (900 -> 1964 lines) and for vblank
+			 * (24 -> 1968, frame period 33.5 -> 66.5 ms), and
+			 * N+2 for gain (32 -> 128), so the delays are 2, 1
+			 * and 2. hblankDelay is unmeasured and carried over
+			 * as 2 from v2. The driver does expose HBLANK, but
+			 * read-only (264 lines full mode, 1480 binned), and
+			 * the RPi pipeline registers it in DelayedControls,
+			 * so the delay is consumed there; it has no visible
+			 * effect on mido's simple pipeline. vblankDelay must
+			 * not be less than exposureDelay: DelayedControls
+			 * writes a shorter-delay control a frame later, so
+			 * the new exposure would be written while the old
+			 * vblank still bounds it, and the V4L2 control core
+			 * would clamp it to the old maximum.
+			 */
+			.sensorDelays = {
+				.exposureDelay = 2,
+				.gainDelay = 1,
+				.vblankDelay = 2,
+				.hblankDelay = 2
+			},
+		} },
 		{ "vd55g1", {
 			.unitCellSize = { 2160, 2160 },
 			.testPatternModes = {
